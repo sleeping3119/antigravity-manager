@@ -1,0 +1,167 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify & Version Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Check tag matches package.json version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          node -e "const pkg = require('./package.json'); const expected = 'v' + pkg.version; if (process.env.GITHUB_REF_NAME !== expected) { console.error('Tag ' + process.env.GITHUB_REF_NAME + ' does not match package.json version ' + expected); process.exit(1); } console.log('Tag verified:', expected);"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run test suite
+        run: npm test
+
+  build:
+    name: Build Standalone (${{ matrix.os }})
+    needs: verify
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: win
+            script: npm run dist:win
+          - os: macos-latest
+            platform: mac
+            script: npm run dist:mac
+          - os: ubuntu-latest
+            platform: linux
+            script: npm run dist:linux
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Package standalone application
+        run: ${{ matrix.script }}
+
+      - name: Smoke test standalone Windows binary
+        if: matrix.platform == 'win'
+        shell: pwsh
+        run: |
+          $tmp = Join-Path $env:RUNNER_TEMP "smoke-home"
+          New-Item -ItemType Directory -Force -Path (Join-Path $tmp ".gemini") | Out-Null
+          Set-Content -Path (Join-Path $tmp ".gemini\GEMINI.md") -Value "# Smoke test" -Encoding UTF8
+          $env:HOME = $tmp
+          $env:USERPROFILE = $tmp
+          $env:AI_ENV_MANAGER_DATA_DIR = Join-Path $tmp ".ai-env-manager"
+          $env:AI_ENV_SMOKE_TEST = "1"
+          $exe = Resolve-Path "release\win-unpacked\ai-environment-manager.exe"
+          $proc = Start-Process -FilePath $exe -Wait -PassThru -NoNewWindow
+          Remove-Item -Recurse -Force $tmp
+          if ($proc.ExitCode -ne 0) {
+            throw "Windows standalone smoke test failed with exit code $($proc.ExitCode)"
+          }
+
+      - name: Smoke test standalone macOS bundle
+        if: matrix.platform == 'mac'
+        run: |
+          TMP_HOME="$(mktemp -d)"
+          mkdir -p "$TMP_HOME/.gemini"
+          printf '# Smoke test\n' > "$TMP_HOME/.gemini/GEMINI.md"
+          APP_BIN="$(find release/mac-arm64 -maxdepth 4 -type f -path '*/Contents/MacOS/*' -perm -111 | head -n 1)"
+          if [ -z "$APP_BIN" ]; then
+            APP_BIN="$(find release/mac -maxdepth 4 -type f -path '*/Contents/MacOS/*' -perm -111 | head -n 1)"
+          fi
+          if [ -z "$APP_BIN" ]; then
+            echo "Could not locate standalone macOS executable under release/mac*" >&2
+            exit 1
+          fi
+          echo "Testing macOS binary: $APP_BIN"
+          HOME="$TMP_HOME" AI_ENV_MANAGER_DATA_DIR="$TMP_HOME/.ai-env-manager" AI_ENV_SMOKE_TEST=1 "$APP_BIN"
+          STATUS=$?
+          rm -rf "$TMP_HOME"
+          exit $STATUS
+
+      - name: Smoke test standalone Linux binary
+        if: matrix.platform == 'linux'
+        run: |
+          TMP_HOME="$(mktemp -d)"
+          mkdir -p "$TMP_HOME/.gemini"
+          printf '# Smoke test\n' > "$TMP_HOME/.gemini/GEMINI.md"
+          HOME="$TMP_HOME" AI_ENV_MANAGER_DATA_DIR="$TMP_HOME/.ai-env-manager" AI_ENV_SMOKE_TEST=1 \
+            xvfb-run -a release/linux-unpacked/ai-environment-manager --no-sandbox
+          STATUS=$?
+          rm -rf "$TMP_HOME"
+          exit $STATUS
+
+      - name: Upload standalone release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.platform }}
+          if-no-files-found: error
+          path: |
+            release/*.exe
+            !release/*.__uninstaller.exe
+            release/*.dmg
+            release/*.zip
+            release/*.AppImage
+            release/*.deb
+            release/*.tar.gz
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA-256 checksums
+        run: |
+          cd release-assets
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" release-assets/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "AI Environment Manager $GITHUB_REF_NAME" \
+            --generate-notes \
+            --notes "Standalone desktop builds for Windows, macOS, and Linux (verify integrity with \`SHA256SUMS.txt\`). Note: these community builds are currently unsigned, so Windows SmartScreen or macOS Gatekeeper may prompt on first launch."

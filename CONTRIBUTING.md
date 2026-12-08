@@ -28,6 +28,9 @@ Useful scripts defined in [package.json](package.json):
 | `npm run test:watch` | Run Vitest in watch mode during development |
 | `npm run build` | Build Electron main/preload (`dist-electron/`) and Vite renderer (`dist-renderer/`) |
 | `npm start` | Build and launch the Electron desktop application |
+| `npm run icons:generate` | Regenerate `build/icon.png`, `build/icon.ico`, and `build/icon.icns` from `build/icon.svg` |
+| `npm run pack` | Build an unpacked standalone directory in `release/` without creating installers |
+| `npm run dist:win` / `dist:mac` / `dist:linux` | Build standalone installers/bundles into `release/` for the target platform |
 | `npm run dev:renderer` | Start the Vite renderer dev server (`http://localhost:5173`) |
 
 > **Tip for testing against an isolated home directory:** Set `AI_ENV_MANAGER_DATA_DIR` to store transaction backups and the disabled-skills vault outside your real `~/.ai-env-manager` directory, or run tests with an isolated `HOME` / `USERPROFILE`.

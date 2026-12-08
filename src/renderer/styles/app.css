@@ -111,8 +111,8 @@ textarea {
   width: 38px;
   height: 38px;
   border-radius: 12px;
-  background: var(--md-primary-container);
-  color: var(--md-on-primary-container);
+  background: transparent;
+  overflow: hidden;
   flex-shrink: 0;
 }
 

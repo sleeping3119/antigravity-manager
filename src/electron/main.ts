@@ -1,4 +1,5 @@
 import { app, BrowserWindow, ipcMain, nativeTheme, shell } from 'electron';
+import fs from 'node:fs';
 import path from 'node:path';
 import { EnvironmentManager } from '../core';
 
@@ -96,6 +97,7 @@ function registerIpcHandlers(): void {
 function createWindow(): BrowserWindow {
   const isSmokeTest = process.env.AI_ENV_SMOKE_TEST === '1';
   const isDark = nativeTheme.shouldUseDarkColors;
+  const iconPath = path.join(__dirname, '..', 'build', 'icon.png');
   const win = new BrowserWindow({
     width: 1280,
     height: 840,
@@ -103,6 +105,7 @@ function createWindow(): BrowserWindow {
     minHeight: 560,
     show: !isSmokeTest,
     title: 'AI Environment Manager',
+    ...(fs.existsSync(iconPath) ? { icon: iconPath } : {}),
     backgroundColor: isDark ? '#111417' : '#f7f9fc',
     autoHideMenuBar: true,
     webPreferences: {

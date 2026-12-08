@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Blocks,
   FileText,
   Gauge,
   History,
@@ -16,6 +15,7 @@ import type {
   TransactionRecord,
 } from '../core/types';
 import { getApi, type ActionOutcome } from './api';
+import { AppLogo } from './components/AppLogo';
 import { ThemeControl } from './components/ThemeControl';
 import { ToastRegion, type ToastMessage } from './components/ToastRegion';
 import { TokenPayloadDialog } from './components/TokenPayloadDialog';
@@ -169,7 +169,7 @@ export function App() {
       <nav className="nav-rail" aria-label="Primary">
         <div className="rail-brand">
           <div className="rail-logo" aria-hidden="true">
-            <Blocks size={20} />
+            <AppLogo size={38} />
           </div>
           <div className="rail-brand-text">
             <div className="rail-brand-title">AI Env Manager</div>

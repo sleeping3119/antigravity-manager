@@ -53,9 +53,9 @@ Disabled global skills are quarantined in `~/.ai-env-manager/disabled/skills/<va
 
 ## 3. Electron Shell & React Renderer
 
-- **Main process ([src/electron/main.ts](../src/electron/main.ts)):** Instantiates a single `EnvironmentManager`, registers `ipcMain.handle` channels returning `{ ok: true, data } | { ok: false, error }`, and opens a `BrowserWindow` with `contextIsolation: true`, `nodeIntegration: false`, and `sandbox: true`. Includes an opt-in automated `AI_ENV_SMOKE_TEST=1` runner that exercises all 6 tabs, theme switching, modal validation, scope filter chips, and responsive 640px layout.
+- **Main process ([src/electron/main.ts](../src/electron/main.ts)):** Instantiates a single `EnvironmentManager`, registers `ipcMain.handle` channels returning `{ ok: true, data } | { ok: false, error }`, loads the window icon from `build/icon.png`, and opens a `BrowserWindow` with `contextIsolation: true`, `nodeIntegration: false`, and `sandbox: true`. Includes an opt-in automated `AI_ENV_SMOKE_TEST=1` runner that exercises all 6 tabs, theme switching, modal validation, scope filter chips, and responsive 640px layout.
 - **Preload bridge ([src/electron/preload.ts](../src/electron/preload.ts)):** Exposes the typed `EnvManagerBridge` onto `window.envManager`.
-- **Renderer ([src/renderer/](../src/renderer/)):** Built with React 19 and Vite using a Material You-inspired CSS token system (`src/renderer/styles/tokens.css`, `src/renderer/styles/app.css`), `light-dark()` color schemes (`Auto` / `Light` / `Dark`), native `<dialog>` modals, and 6 dedicated views:
+- **Renderer ([src/renderer/](../src/renderer/)):** Built with React 19 and Vite using a Material You-inspired CSS token system (`src/renderer/styles/tokens.css`, `src/renderer/styles/app.css`), inline SVG branding (`src/renderer/components/AppLogo.tsx`), `light-dark()` color schemes (`Auto` / `Light` / `Dark`), native `<dialog>` modals, and 6 dedicated views:
   - `OverviewView` — Global/shared/app-specific token summaries, per-app status cards, and environment diagnostics
   - `SkillsView` — Precedence/shadowing status, scope moves, global vault disable/restore, Gemini per-app disable, and `SKILL.md` editor
   - `InstructionsView` — `GEMINI.md`, `AGENTS.md`, Antigravity `rules/*.md` creation/editing, 24 KB / 20k-token budget warnings, and Gemini `AGENTS.md` toggle
@@ -65,7 +65,15 @@ Disabled global skills are quarantined in `~/.ai-env-manager/disabled/skills/<va
 
 ---
 
-## 4. Extending with a New `ToolAdapter`
+## 4. Branding, Standalone Packaging & Releases
+
+- **Icons (`build/` & `public/icon.svg`):** Canonical vector artwork lives at [build/icon.svg](../build/icon.svg) (mirrored to `public/icon.svg` for HTML favicon). [scripts/generate-icons.mjs](../scripts/generate-icons.mjs) rasterizes `build/icon.png` (`1024x1024`), multi-size `build/icon.ico`, and macOS `build/icon.icns` via Electron Chromium.
+- **Standalone Packaging (`electron-builder.yml`):** Packages `dist-electron/` (where `esbuild` bundles all JS dependencies except `electron` and Node built-ins), `dist-renderer/`, and `build/icon.png` inside `app.asar` (`!node_modules/**/*`) for Windows (`nsis` x64/arm64 + `portable` x64), macOS (`dmg` + `zip` arm64/x64), and Linux (`AppImage` x64/arm64, `deb` x64, `tar.gz` x64).
+- **Automated Releases ([.github/workflows/release.yml](../.github/workflows/release.yml)):** Triggered by `v*.*.*` git tags (or manual `workflow_dispatch`), verifies version parity against `package.json`, builds and smoke-tests standalone binaries on `windows-latest`, `macos-latest`, and `ubuntu-latest`, generates `SHA256SUMS.txt`, and creates the GitHub Release.
+
+---
+
+## 5. Extending with a New `ToolAdapter`
 
 Implement `ToolAdapter` (`src/core/adapters/base.ts`):
 
