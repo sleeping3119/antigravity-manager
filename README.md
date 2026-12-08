@@ -2,7 +2,7 @@
 
 <img src="build/icon.svg" alt="AI Environment Manager logo" width="88" height="88" />
 
-# AI Environment Manager
+# Antigravity Enviroment Manager
 
 **One local-first control plane for Google Antigravity and Gemini environments — skills, instructions, MCP servers, verifiable token audits, and atomic rollback.**
 
@@ -117,40 +117,6 @@ npm run dist:linux     # Package standalone Linux AppImage, .deb, and .tar.gz in
 npm run dev:renderer   # Start Vite dev server on http://localhost:5173
 ```
 
-### Publishing a Tagged Release (Maintainers)
-
-Tagging `vX.Y.Z` matching `version` in [package.json](package.json) automatically runs tests, builds and smoke-tests standalone installers on Windows, macOS, and Linux, generates `SHA256SUMS.txt`, and publishes the GitHub Release:
-
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
-
-### Environment Variables
-
-- `AI_ENV_MANAGER_DATA_DIR` — Override where transaction backups (`backups/`) and the disabled-skills quarantine vault (`disabled/skills/`) are stored (defaults to `~/.ai-env-manager`).
-- `GEMINI_CLI_SYSTEM_SETTINGS_PATH` / `GEMINI_CLI_SYSTEM_DEFAULTS_PATH` — Honored when discovering machine-wide Gemini CLI system settings.
-- `GEMINI_SYSTEM_MD` — Detected and surfaced when pointing to a custom global Gemini CLI system prompt file.
-- `AI_ENV_SMOKE_TEST=1` — Runs the built-in non-mutating UI smoke test (`src/electron/main.ts`) and exits with a JSON status summary.
-
-### Programmatic Core Usage
-
-```ts
-import { createEnvironmentContext, EnvironmentManager } from './src/core';
-
-const ctx = createEnvironmentContext({
-  homeDir: '/path/to/home',
-  skipBinaryProbe: true,
-});
-const manager = new EnvironmentManager({ ctx });
-
-const snapshot = await manager.scan();
-for (const app of snapshot.tokenSummaryByApp) {
-  console.log(`${app.appName}: ${app.alwaysInjectedTokens} always, ${app.onDemandTokens} on-demand`);
-}
-```
-
----
 
 ## Limitations & Roadmap
 
