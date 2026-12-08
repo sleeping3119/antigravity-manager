@@ -1,0 +1,59 @@
+{
+  "name": "ai-environment-manager",
+  "version": "1.0.0",
+  "description": "Cross-platform desktop manager for Google Antigravity, Antigravity IDE, Antigravity CLI, and Gemini AI development environments",
+  "license": "MIT",
+  "author": "Abdullah (sleeping3119)",
+  "homepage": "https://github.com/sleeping3119/antigravity-manager#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sleeping3119/antigravity-manager.git"
+  },
+  "bugs": {
+    "url": "https://github.com/sleeping3119/antigravity-manager/issues"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "keywords": [
+    "antigravity",
+    "gemini-cli",
+    "mcp",
+    "model-context-protocol",
+    "agent-skills",
+    "ai-tools",
+    "electron",
+    "token-counter",
+    "developer-tools"
+  ],
+  "private": true,
+  "main": "dist-electron/main.cjs",
+  "scripts": {
+    "dev:renderer": "vite",
+    "build:electron": "node scripts/build-electron.mjs",
+    "build:renderer": "vite build",
+    "build": "npm run build:electron && npm run build:renderer",
+    "start": "npm run build && node scripts/launch-electron.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "gpt-tokenizer": "^2.9.0",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "yaml": "^2.7.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.3",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@vitejs/plugin-react": "^4.4.1",
+    "electron": "^36.2.1",
+    "esbuild": "^0.25.4",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.1.3"
+  }
+}

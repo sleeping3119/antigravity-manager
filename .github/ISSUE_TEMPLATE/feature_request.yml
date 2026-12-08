@@ -1,0 +1,72 @@
+name: Feature or Adapter Request
+description: Propose a new capability, UI enhancement, or AI tool adapter.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form to propose a new feature or a new `ToolAdapter` (see `docs/ARCHITECTURE.md` and `info.md`). Please include **exact** target tool and environment versions (do not use vague terms such as `"latest"`).
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Request Category
+      options:
+        - New AI Tool Adapter
+        - Core Discovery / Scope Precedence
+        - Token Audit & Accounting
+        - Safe Transactions / Backup & Rollback
+        - Desktop UI / Accessibility
+        - Packaging & Distribution
+        - Documentation
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: What workflow friction, config mismatch, or unsupported AI tool are you trying to solve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution or Behavior
+      description: Describe the desired behavior, config paths, disable mechanisms, or UI changes.
+    validations:
+      required: true
+
+  - type: input
+    id: project-version
+    attributes:
+      label: Project Version or Git Commit SHA
+      description: Exact version from `package.json` or commit hash from `git rev-parse --short HEAD` (do NOT write "latest").
+      placeholder: "e.g. 1.0.0 (commit a1b2c3d)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: target-environment
+    attributes:
+      label: Target Environment, Runtime & Tool Versions
+      description: |
+        Provide exact OS, Node.js, package manager, and target AI tool/CLI versions (or `Not applicable` where genuinely not applicable; do NOT write `"latest"`). If requesting a new adapter, list verified config file paths and schemas.
+      value: |
+        - Operating System & Version:
+        - Node.js & Package Manager Versions:
+        - Relevant Dependencies / Frameworks:
+        - Target AI Tool(s) & Exact Version(s):
+        - Verified Config Paths / Disable Mechanism (or Not applicable):
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered & Additional Context
+      description: Any workarounds, official documentation links, or design trade-offs.
+    validations:
+      required: false

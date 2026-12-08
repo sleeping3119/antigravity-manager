@@ -1,0 +1,122 @@
+name: Bug Report
+description: Report a bug in discovery, token accounting, safe file mutations, adapters, or the desktop UI.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please provide **exact** version numbers for your environment and tools. Vague answers such as `"latest"` or `"current"` will delay triage and are not accepted where an exact version is available. Use `Not applicable` only when a field genuinely does not apply (for example, an optional AI CLI that is not installed).
+
+  - type: input
+    id: project-version
+    attributes:
+      label: Project Version or Git Commit SHA
+      description: Exact version from `package.json` or commit hash from `git rev-parse --short HEAD` (do NOT write "latest").
+      placeholder: "e.g. 1.0.0 (commit a1b2c3d)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os-family
+    attributes:
+      label: Operating System
+      options:
+        - Windows
+        - macOS
+        - Linux
+    validations:
+      required: true
+
+  - type: input
+    id: os-version
+    attributes:
+      label: Operating System Version & Architecture
+      description: Exact OS build/release and CPU architecture (do NOT write "latest").
+      placeholder: "e.g. Windows 11 24H2 (Build 26100) x64 / macOS 15.3 arm64 / Ubuntu 24.04.2 LTS x64"
+    validations:
+      required: true
+
+  - type: input
+    id: runtime-version
+    attributes:
+      label: Runtime & Language Version (Node.js / TypeScript)
+      description: Exact output of `node -v` and (if running from source) `npx tsc -v` (do NOT write "latest").
+      placeholder: "e.g. Node v22.14.0, TypeScript 5.8.3"
+    validations:
+      required: true
+
+  - type: input
+    id: package-manager
+    attributes:
+      label: Package Manager & Version
+      description: Exact version of `npm -v`, `pnpm -v`, or `yarn -v` (write `Not applicable` only if running a standalone build).
+      placeholder: "e.g. npm 10.9.2"
+    validations:
+      required: true
+
+  - type: textarea
+    id: dependency-and-tool-versions
+    attributes:
+      label: Relevant Dependencies, Frameworks & AI Tool Versions
+      description: |
+        Provide exact versions from `package-lock.json` / `package.json` and installed AI tools (`agy --version`, `gemini --version`, Antigravity IDE/App version). Enter `Not applicable` for tools not installed; do NOT write `"latest"`.
+      value: |
+        - Electron:
+        - Vite / React:
+        - gpt-tokenizer:
+        - Antigravity CLI (`agy --version`):
+        - Antigravity IDE / App:
+        - Gemini CLI (`gemini --version`):
+    validations:
+      required: true
+
+  - type: textarea
+    id: env-details
+    attributes:
+      label: Other Environment-Specific Details
+      description: Mention any symlinks/NTFS junctions inside `~/.gemini/`, custom env vars (`AI_ENV_MANAGER_DATA_DIR`, `GEMINI_CLI_SYSTEM_SETTINGS_PATH`, `GEMINI_SYSTEM_MD`), or daemon mode (`agy remote-control serve` vs interactive TUI). Write `Not applicable` if none.
+      placeholder: "e.g. ~/.gemini/antigravity/skills is an NTFS junction; AI_ENV_MANAGER_DATA_DIR not set."
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction-steps
+    attributes:
+      label: Summary & Steps to Reproduce
+      description: Clear, step-by-step instructions to reproduce the issue.
+      placeholder: |
+        1. Create/edit configuration at ...
+        2. Run `npm start` and open the ... tab
+        3. Click ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected-vs-actual
+    attributes:
+      label: Expected vs. Actual Behavior
+      description: Describe what you expected to happen and what actually happened.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs, Error Output, or Diagnostics
+      description: Paste any terminal output, Vitest failure, or console errors. **Redact all API keys, tokens, headers, and personal usernames/paths before submitting.**
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Pre-submission Checklist
+      options:
+        - label: I provided exact version numbers (not "latest") or "Not applicable" where appropriate.
+          required: true
+        - label: I redacted secrets, environment tokens, and sensitive personal paths from all logs and config snippets.
+          required: true
+        - label: I checked existing open and closed issues to avoid duplicates.
+          required: true

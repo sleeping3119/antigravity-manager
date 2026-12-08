@@ -1,0 +1,87 @@
+:root {
+  color-scheme: light dark;
+
+  &:has(> head > meta[name='color-scheme'][content='dark']) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name='color-scheme'][content='light']) {
+    color-scheme: light;
+  }
+
+  /* Material You (M3) Tonal Surfaces — calm slate-blue neutral palette */
+  --md-surface: light-dark(#f8fafd, #111418);
+  --md-surface-container-lowest: light-dark(#ffffff, #0c0f12);
+  --md-surface-container-low: light-dark(#f2f6fc, #171b20);
+  --md-surface-container: light-dark(#eaf0f8, #1d2228);
+  --md-surface-container-high: light-dark(#e1e8f2, #252b33);
+  --md-surface-container-highest: light-dark(#d7e0ec, #2f3640);
+
+  /* Text & Ink */
+  --md-on-surface: light-dark(#181c20, #e3e8ee);
+  --md-on-surface-variant: light-dark(#434b54, #b5bfc9);
+  --md-outline: light-dark(#727c87, #8b95a0);
+  --md-outline-variant: light-dark(#c2cbd6, #3d4550);
+
+  /* Primary (Google Blue-Slate M3) */
+  --md-primary: light-dark(#0b57d0, #9bc0ff);
+  --md-on-primary: light-dark(#ffffff, #002d6f);
+  --md-primary-container: light-dark(#d3e3fd, #16448e);
+  --md-on-primary-container: light-dark(#041e49, #d7e5ff);
+
+  /* Secondary (Teal-Sage M3 — Global Scope) */
+  --md-secondary: light-dark(#006a60, #76d7c8);
+  --md-on-secondary: light-dark(#ffffff, #003731);
+  --md-secondary-container: light-dark(#c6f0e8, #005048);
+  --md-on-secondary-container: light-dark(#00201c, #b5f0e5);
+
+  /* Tertiary (Warm Amber-Ochre — App-Specific / Warnings) */
+  --md-tertiary: light-dark(#8a5000, #f5bd6f);
+  --md-tertiary-container: light-dark(#ffdfba, #5c3700);
+  --md-on-tertiary-container: light-dark(#2c1600, #ffdfba);
+
+  /* Error */
+  --md-error: light-dark(#b3261e, #f2b8b5);
+  --md-on-error: light-dark(#ffffff, #601410);
+  --md-error-container: light-dark(#f9dedc, #8c1d18);
+  --md-on-error-container: light-dark(#410e0b, #f9dedc);
+
+  /* State layers via color-mix(in oklab, ...) per modern-web-guidance */
+  --md-hover-overlay: color-mix(in oklab, var(--md-on-surface) 7%, transparent);
+  --md-active-overlay: color-mix(in oklab, var(--md-primary) 12%, transparent);
+  --md-focus-ring: var(--md-primary);
+
+  /* Geometry & Typography */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+
+  --font-sans: 'Segoe UI Variable', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Inter', 'Roboto',
+    system-ui, sans-serif;
+  --font-mono: 'Cascadia Code', 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas,
+    monospace;
+
+  --shadow-sm: 0 1px 2px color-mix(in oklab, #000000 10%, transparent);
+  --shadow-md: 0 6px 20px color-mix(in oklab, #000000 18%, transparent);
+}
+
+@media (forced-colors: active) {
+  :root {
+    --md-surface: Canvas;
+    --md-surface-container-lowest: Canvas;
+    --md-surface-container-low: Canvas;
+    --md-surface-container: Canvas;
+    --md-surface-container-high: Canvas;
+    --md-surface-container-highest: Canvas;
+    --md-on-surface: CanvasText;
+    --md-on-surface-variant: CanvasText;
+    --md-outline: ButtonBorder;
+    --md-outline-variant: ButtonBorder;
+    --md-primary: Highlight;
+    --md-on-primary: HighlightText;
+    --md-primary-container: Highlight;
+    --md-on-primary-container: HighlightText;
+    --md-shadow-sm: none;
+    --md-shadow-md: none;
+  }
+}
