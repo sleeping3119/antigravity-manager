@@ -369,6 +369,10 @@ function createWindow(): BrowserWindow {
   return win;
 }
 
+if (process.env.AI_ENV_SMOKE_TEST === '1') {
+  app.disableHardwareAcceleration();
+}
+
 app.whenReady().then(() => {
   registerIpcHandlers();
   createWindow();

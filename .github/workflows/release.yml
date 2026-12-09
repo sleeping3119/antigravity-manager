@@ -75,19 +75,47 @@ jobs:
         if: matrix.platform == 'win'
         shell: pwsh
         run: |
-          $tmp = Join-Path $env:RUNNER_TEMP "smoke-home"
-          New-Item -ItemType Directory -Force -Path (Join-Path $tmp ".gemini") | Out-Null
-          Set-Content -Path (Join-Path $tmp ".gemini\GEMINI.md") -Value "# Smoke test" -Encoding UTF8
-          $env:HOME = $tmp
-          $env:USERPROFILE = $tmp
-          $env:AI_ENV_MANAGER_DATA_DIR = Join-Path $tmp ".ai-env-manager"
-          $env:AI_ENV_SMOKE_TEST = "1"
-          $exe = Resolve-Path "release\win-unpacked\ai-environment-manager.exe"
-          $proc = Start-Process -FilePath $exe -Wait -PassThru -NoNewWindow
-          Remove-Item -Recurse -Force $tmp
-          if ($proc.ExitCode -ne 0) {
-            throw "Windows standalone smoke test failed with exit code $($proc.ExitCode)"
+          @'
+          const fs = require('node:fs');
+          const os = require('node:os');
+          const path = require('node:path');
+          const { spawnSync } = require('node:child_process');
+
+          const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agm-smoke-win-'));
+          const userDataDir = path.join(tmp, 'user-data');
+          try {
+            fs.mkdirSync(path.join(tmp, '.gemini'), { recursive: true });
+            fs.mkdirSync(path.join(tmp, 'AppData', 'Roaming'), { recursive: true });
+            fs.mkdirSync(path.join(tmp, 'AppData', 'Local'), { recursive: true });
+            fs.writeFileSync(path.join(tmp, '.gemini', 'GEMINI.md'), '# Smoke test\n', 'utf8');
+
+            const exe = path.resolve('release', 'win-unpacked', 'ai-environment-manager.exe');
+            const env = {
+              ...process.env,
+              HOME: tmp,
+              USERPROFILE: tmp,
+              APPDATA: path.join(tmp, 'AppData', 'Roaming'),
+              LOCALAPPDATA: path.join(tmp, 'AppData', 'Local'),
+              AI_ENV_MANAGER_DATA_DIR: path.join(tmp, '.ai-env-manager'),
+              AI_ENV_SMOKE_TEST: '1',
+              ELECTRON_ENABLE_LOGGING: '1',
+            };
+            delete env.ELECTRON_RUN_AS_NODE;
+
+            const res = spawnSync(
+              exe,
+              ['--no-sandbox', '--disable-gpu', '--enable-logging', `--user-data-dir=${userDataDir}`],
+              { env, encoding: 'utf8', timeout: 60000 },
+            );
+            console.log('EXIT:', res.status);
+            if (res.stdout) console.log('STDOUT:', res.stdout);
+            if (res.stderr) console.error('STDERR:', res.stderr);
+            if (res.error) throw res.error;
+            if (res.status !== 0) process.exit(res.status || 1);
+          } finally {
+            fs.rmSync(tmp, { recursive: true, force: true });
           }
+          '@ | node -
 
       - name: Smoke test standalone macOS bundle
         if: matrix.platform == 'mac'
@@ -115,8 +143,8 @@ jobs:
           TMP_HOME="$(mktemp -d)"
           mkdir -p "$TMP_HOME/.gemini"
           printf '# Smoke test\n' > "$TMP_HOME/.gemini/GEMINI.md"
-          HOME="$TMP_HOME" AI_ENV_MANAGER_DATA_DIR="$TMP_HOME/.ai-env-manager" AI_ENV_SMOKE_TEST=1 \
-            xvfb-run -a release/linux-unpacked/ai-environment-manager --no-sandbox
+          HOME="$TMP_HOME" AI_ENV_MANAGER_DATA_DIR="$TMP_HOME/.ai-env-manager" AI_ENV_SMOKE_TEST=1 ELECTRON_ENABLE_LOGGING=1 \
+            xvfb-run -a release/linux-unpacked/ai-environment-manager --no-sandbox --disable-gpu --enable-logging
           STATUS=$?
           rm -rf "$TMP_HOME"
           exit $STATUS

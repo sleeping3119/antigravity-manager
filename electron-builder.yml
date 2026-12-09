@@ -51,6 +51,7 @@ mac:
 linux:
   icon: build/icon.png
   category: Development
+  maintainer: Abdullah <abdullahaltaf3119@gmail.com>
   synopsis: Cross-platform manager for Google Antigravity and Gemini AI environments
   artifactName: AI-Environment-Manager-${version}-linux-${arch}.${ext}
   target:
