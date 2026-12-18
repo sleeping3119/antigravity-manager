@@ -1,5 +1,6 @@
 {
   "name": "ai-environment-manager",
+  "desktopName": "ai-environment-manager.desktop",
   "version": "1.0.0",
   "description": "Cross-platform desktop manager for Google Antigravity, Antigravity IDE, Antigravity CLI, and Gemini AI development environments",
   "license": "MIT",

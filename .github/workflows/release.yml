@@ -71,32 +71,84 @@ jobs:
       - name: Package standalone application
         run: ${{ matrix.script }}
 
-      - name: Smoke test standalone Windows binary
+      - name: Verify & smoke test Windows portable ZIPs
         if: matrix.platform == 'win'
         shell: pwsh
         run: |
+          $exes = Get-ChildItem release -File -Filter "*.exe"
+          if ($exes) {
+            throw "Unexpected Windows .exe installer artifacts found: $($exes.Name -join ', ')"
+          }
+
+          $x64Zip = Get-ChildItem release -File -Filter "AI-Environment-Manager-*-win-x64.zip" | Select-Object -First 1
+          $armZip = Get-ChildItem release -File -Filter "AI-Environment-Manager-*-win-arm64.zip" | Select-Object -First 1
+          if (-not $x64Zip -or -not $armZip) {
+            throw "Missing expected Windows portable ZIP archives in release/"
+          }
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $armArchive = [System.IO.Compression.ZipFile]::OpenRead($armZip.FullName)
+          try {
+            $armEntries = $armArchive.Entries | Select-Object -ExpandProperty FullName
+            foreach ($req in @("AI Environment Manager.exe", "resources/app.asar")) {
+              if ($armEntries -notcontains $req) {
+                throw "arm64 ZIP missing required entry: $req"
+              }
+            }
+            if ($armEntries | Where-Object { $_ -match "Uninstall" }) {
+              throw "arm64 ZIP unexpectedly contains an uninstaller"
+            }
+            Write-Output "Verified arm64 ZIP ($($armEntries.Count) entries): $($armZip.Name)"
+          } finally {
+            $armArchive.Dispose()
+          }
+
           @'
           const fs = require('node:fs');
           const os = require('node:os');
           const path = require('node:path');
           const { spawnSync } = require('node:child_process');
 
-          const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agm-smoke-win-'));
-          const userDataDir = path.join(tmp, 'user-data');
+          const extractDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agm-zip-extract-'));
+          const smokeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'agm-smoke-win-'));
+          const userDataDir = path.join(smokeHome, 'user-data');
           try {
-            fs.mkdirSync(path.join(tmp, '.gemini'), { recursive: true });
-            fs.mkdirSync(path.join(tmp, 'AppData', 'Roaming'), { recursive: true });
-            fs.mkdirSync(path.join(tmp, 'AppData', 'Local'), { recursive: true });
-            fs.writeFileSync(path.join(tmp, '.gemini', 'GEMINI.md'), '# Smoke test\n', 'utf8');
+            const zipName = fs.readdirSync('release').find((n) => /^AI-Environment-Manager-.*-win-x64\.zip$/.test(n));
+            if (!zipName) throw new Error('x64 ZIP not found in release/');
+            const zipPath = path.resolve('release', zipName);
 
-            const exe = path.resolve('release', 'win-unpacked', 'ai-environment-manager.exe');
+            const expand = spawnSync(
+              'pwsh',
+              ['-NoProfile', '-Command', `Expand-Archive -LiteralPath '${zipPath}' -DestinationPath '${extractDir}' -Force`],
+              { encoding: 'utf8', timeout: 120000 },
+            );
+            if (expand.status !== 0) {
+              console.error('Expand-Archive failed:', expand.stdout, expand.stderr);
+              process.exit(1);
+            }
+
+            const topEntries = fs.readdirSync(extractDir);
+            if (topEntries.some((n) => /uninstall/i.test(n))) {
+              throw new Error('Unexpected uninstaller found in extracted x64 ZIP');
+            }
+            const exe = path.join(extractDir, 'AI Environment Manager.exe');
+            const asar = path.join(extractDir, 'resources', 'app.asar');
+            if (!fs.existsSync(exe) || !fs.existsSync(asar)) {
+              throw new Error('Extracted x64 ZIP missing AI Environment Manager.exe or resources/app.asar');
+            }
+
+            fs.mkdirSync(path.join(smokeHome, '.gemini'), { recursive: true });
+            fs.mkdirSync(path.join(smokeHome, 'AppData', 'Roaming'), { recursive: true });
+            fs.mkdirSync(path.join(smokeHome, 'AppData', 'Local'), { recursive: true });
+            fs.writeFileSync(path.join(smokeHome, '.gemini', 'GEMINI.md'), '# Smoke test\n', 'utf8');
+
             const env = {
               ...process.env,
-              HOME: tmp,
-              USERPROFILE: tmp,
-              APPDATA: path.join(tmp, 'AppData', 'Roaming'),
-              LOCALAPPDATA: path.join(tmp, 'AppData', 'Local'),
-              AI_ENV_MANAGER_DATA_DIR: path.join(tmp, '.ai-env-manager'),
+              HOME: smokeHome,
+              USERPROFILE: smokeHome,
+              APPDATA: path.join(smokeHome, 'AppData', 'Roaming'),
+              LOCALAPPDATA: path.join(smokeHome, 'AppData', 'Local'),
+              AI_ENV_MANAGER_DATA_DIR: path.join(smokeHome, '.ai-env-manager'),
               AI_ENV_SMOKE_TEST: '1',
               ELECTRON_ENABLE_LOGGING: '1',
             };
@@ -113,41 +165,92 @@ jobs:
             if (res.error) throw res.error;
             if (res.status !== 0) process.exit(res.status || 1);
           } finally {
-            fs.rmSync(tmp, { recursive: true, force: true });
+            fs.rmSync(extractDir, { recursive: true, force: true });
+            fs.rmSync(smokeHome, { recursive: true, force: true });
           }
           '@ | node -
 
-      - name: Smoke test standalone macOS bundle
+      - name: Verify & smoke test macOS packaged archives
         if: matrix.platform == 'mac'
         run: |
+          set -euo pipefail
+          ARM_ZIP="$(find release -maxdepth 1 -name 'AI-Environment-Manager-*-mac-arm64.zip' | head -n 1)"
+          X64_ZIP="$(find release -maxdepth 1 -name 'AI-Environment-Manager-*-mac-x64.zip' | head -n 1)"
+          ARM_DMG="$(find release -maxdepth 1 -name 'AI-Environment-Manager-*-mac-arm64.dmg' | head -n 1)"
+          X64_DMG="$(find release -maxdepth 1 -name 'AI-Environment-Manager-*-mac-x64.dmg' | head -n 1)"
+          test -n "$ARM_ZIP" -a -n "$X64_ZIP" -a -n "$ARM_DMG" -a -n "$X64_DMG"
+
+          EXTRACT_DIR="$(mktemp -d)"
           TMP_HOME="$(mktemp -d)"
+          MOUNT_DIR=""
+          cleanup() {
+            if [ -n "$MOUNT_DIR" ]; then
+              hdiutil detach "$MOUNT_DIR" -quiet || hdiutil detach "$MOUNT_DIR" -force -quiet || true
+            fi
+            rm -rf "$EXTRACT_DIR" "$TMP_HOME"
+          }
+          trap cleanup EXIT
+
+          echo "Extracting $ARM_ZIP..."
+          ditto -x -k "$ARM_ZIP" "$EXTRACT_DIR"
+          APP_BUNDLE="$EXTRACT_DIR/AI Environment Manager.app"
+          test -d "$APP_BUNDLE"
+          test -f "$APP_BUNDLE/Contents/Resources/app.asar"
+          echo "Verifying ad-hoc code signature..."
+          codesign --verify --deep --strict --verbose=2 "$APP_BUNDLE"
+
           mkdir -p "$TMP_HOME/.gemini"
           printf '# Smoke test\n' > "$TMP_HOME/.gemini/GEMINI.md"
-          APP_BIN="$(find release/mac-arm64 -maxdepth 4 -type f -path '*/Contents/MacOS/*' -perm -111 | head -n 1)"
-          if [ -z "$APP_BIN" ]; then
-            APP_BIN="$(find release/mac -maxdepth 4 -type f -path '*/Contents/MacOS/*' -perm -111 | head -n 1)"
-          fi
-          if [ -z "$APP_BIN" ]; then
-            echo "Could not locate standalone macOS executable under release/mac*" >&2
-            exit 1
-          fi
-          echo "Testing macOS binary: $APP_BIN"
-          HOME="$TMP_HOME" AI_ENV_MANAGER_DATA_DIR="$TMP_HOME/.ai-env-manager" AI_ENV_SMOKE_TEST=1 "$APP_BIN"
-          STATUS=$?
-          rm -rf "$TMP_HOME"
-          exit $STATUS
+          HOME="$TMP_HOME" AI_ENV_MANAGER_DATA_DIR="$TMP_HOME/.ai-env-manager" AI_ENV_SMOKE_TEST=1 \
+            "$APP_BUNDLE/Contents/MacOS/AI Environment Manager"
 
-      - name: Smoke test standalone Linux binary
+          echo "Verifying x64 ZIP structure: $X64_ZIP"
+          unzip -l "$X64_ZIP" | grep -q "AI Environment Manager.app/Contents/Resources/app.asar"
+
+          echo "Verifying arm64 DMG mounts cleanly: $ARM_DMG"
+          MOUNT_DIR="$(mktemp -d)"
+          hdiutil attach "$ARM_DMG" -nobrowse -readonly -mountpoint "$MOUNT_DIR" -quiet
+          test -d "$MOUNT_DIR/AI Environment Manager.app"
+          test -f "$MOUNT_DIR/AI Environment Manager.app/Contents/Resources/app.asar"
+
+      - name: Verify & smoke test Linux packaged archives
         if: matrix.platform == 'linux'
         run: |
+          set -euo pipefail
+          TAR_FILE="$(find release -maxdepth 1 -name 'AI-Environment-Manager-*-linux-x64.tar.gz' | head -n 1)"
+          APPIMAGE_X64="$(find release -maxdepth 1 -name 'AI-Environment-Manager-*-linux-x86_64.AppImage' | head -n 1)"
+          APPIMAGE_ARM64="$(find release -maxdepth 1 -name 'AI-Environment-Manager-*-linux-arm64.AppImage' | head -n 1)"
+          DEB_FILE="$(find release -maxdepth 1 -name 'AI-Environment-Manager-*-linux-amd64.deb' | head -n 1)"
+          test -n "$TAR_FILE" -a -n "$APPIMAGE_X64" -a -n "$APPIMAGE_ARM64" -a -n "$DEB_FILE"
+
+          WORK_DIR="$(mktemp -d)"
           TMP_HOME="$(mktemp -d)"
-          mkdir -p "$TMP_HOME/.gemini"
+          trap 'rm -rf "$WORK_DIR" "$TMP_HOME"' EXIT
+
+          mkdir -p "$TMP_HOME/.gemini" "$WORK_DIR/tar" "$WORK_DIR/appimage"
           printf '# Smoke test\n' > "$TMP_HOME/.gemini/GEMINI.md"
+
+          echo "Extracting and smoke-testing $TAR_FILE..."
+          tar -xzf "$TAR_FILE" -C "$WORK_DIR/tar"
+          TAR_BIN="$(find "$WORK_DIR/tar" -maxdepth 3 -type f -name 'ai-environment-manager' -perm -111 | head -n 1)"
+          test -n "$TAR_BIN"
           HOME="$TMP_HOME" AI_ENV_MANAGER_DATA_DIR="$TMP_HOME/.ai-env-manager" AI_ENV_SMOKE_TEST=1 ELECTRON_ENABLE_LOGGING=1 \
-            xvfb-run -a release/linux-unpacked/ai-environment-manager --no-sandbox --disable-gpu --enable-logging
-          STATUS=$?
-          rm -rf "$TMP_HOME"
-          exit $STATUS
+            xvfb-run -a "$TAR_BIN" --no-sandbox --disable-gpu --enable-logging
+
+          echo "Extracting and smoke-testing $APPIMAGE_X64..."
+          chmod +x "$APPIMAGE_X64"
+          (cd "$WORK_DIR/appimage" && "$(realpath "$OLDPWD/$APPIMAGE_X64")" --appimage-extract > /dev/null)
+          test -x "$WORK_DIR/appimage/squashfs-root/ai-environment-manager"
+          test -f "$WORK_DIR/appimage/squashfs-root/resources/app.asar"
+          HOME="$TMP_HOME" AI_ENV_MANAGER_DATA_DIR="$TMP_HOME/.ai-env-manager" AI_ENV_SMOKE_TEST=1 ELECTRON_ENABLE_LOGGING=1 \
+            xvfb-run -a "$WORK_DIR/appimage/squashfs-root/ai-environment-manager" --no-sandbox --disable-gpu --enable-logging
+
+          echo "Verifying .deb package metadata and contents: $DEB_FILE"
+          dpkg-deb -I "$DEB_FILE"
+          DEB_CONTENTS="$(dpkg-deb -c "$DEB_FILE")"
+          echo "$DEB_CONTENTS" | grep -q "ai-environment-manager"
+          echo "$DEB_CONTENTS" | grep -q "resources/app.asar"
+          echo "$DEB_CONTENTS" | grep -q "ai-environment-manager.desktop"
 
       - name: Upload standalone release artifacts
         uses: actions/upload-artifact@v4
@@ -155,10 +258,8 @@ jobs:
           name: release-${{ matrix.platform }}
           if-no-files-found: error
           path: |
-            release/*.exe
-            !release/*.__uninstaller.exe
-            release/*.dmg
             release/*.zip
+            release/*.dmg
             release/*.AppImage
             release/*.deb
             release/*.tar.gz
@@ -192,4 +293,4 @@ jobs:
             --verify-tag \
             --title "AI Environment Manager $GITHUB_REF_NAME" \
             --generate-notes \
-            --notes "Standalone desktop builds for Windows, macOS, and Linux (verify integrity with \`SHA256SUMS.txt\`). Note: these community builds are currently unsigned, so Windows SmartScreen or macOS Gatekeeper may prompt on first launch."
+            --notes "Standalone desktop builds for Windows (portable ZIP), macOS (DMG & ZIP), and Linux (AppImage, deb, tar.gz). Verify integrity with \`SHA256SUMS.txt\`. Note: these community builds are not signed with paid Authenticode/Apple Developer certificates (macOS builds are ad-hoc signed), so Windows SmartScreen or macOS Gatekeeper may prompt on first launch."

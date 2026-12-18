@@ -85,7 +85,7 @@ Pre-built standalone binaries for **Windows**, **macOS**, and **Linux** are publ
 
 | OS | Artifacts | Architectures |
 | :--- | :--- | :--- |
-| **Windows** | `*-win-x64-setup.exe`, `*-win-arm64-setup.exe`, `*-win-x64-portable.exe` | `x64`, `arm64` |
+| **Windows** | `*-win-x64.zip`, `*-win-arm64.zip` *(portable ZIP — extract and run `AI Environment Manager.exe`, no installer required)* | `x64`, `arm64` |
 | **macOS** | `*-mac-arm64.dmg`, `*-mac-arm64.zip`, `*-mac-x64.dmg`, `*-mac-x64.zip` | Apple Silicon (`arm64`), Intel (`x64`) |
 | **Linux** | `*-linux-x64.AppImage`, `*-linux-arm64.AppImage`, `*-linux-x64.deb`, `*-linux-x64.tar.gz` | `x64`, `arm64` |
 
@@ -111,7 +111,7 @@ npm run typecheck      # Strict TypeScript check across core, Electron, renderer
 npm test               # Run all Vitest suites (unit, integration, and optional CLI compat)
 npm run build          # Build dist-electron/ (esbuild) and dist-renderer/ (Vite)
 npm run icons:generate # Regenerate build/icon.{png,ico,icns} from build/icon.svg
-npm run dist:win       # Package standalone Windows installers & portable exe into release/
+npm run dist:win       # Package standalone portable Windows ZIPs into release/
 npm run dist:mac       # Package standalone macOS .dmg and .zip into release/ (on macOS)
 npm run dist:linux     # Package standalone Linux AppImage, .deb, and .tar.gz into release/ (on Linux)
 npm run dev:renderer   # Start Vite dev server on http://localhost:5173

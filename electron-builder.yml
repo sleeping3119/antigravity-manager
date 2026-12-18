@@ -1,6 +1,5 @@
 appId: io.github.sleeping3119.antigravity-manager
 productName: AI Environment Manager
-executableName: ai-environment-manager
 copyright: Copyright © 2026 Abdullah (sleeping3119)
 
 directories:
@@ -16,27 +15,18 @@ files:
 
 win:
   icon: build/icon.ico
+  artifactName: AI-Environment-Manager-${version}-win-${arch}.${ext}
   target:
-    - target: nsis
+    - target: zip
       arch:
         - x64
         - arm64
-    - target: portable
-      arch:
-        - x64
-
-nsis:
-  oneClick: false
-  allowToChangeInstallationDirectory: true
-  artifactName: AI-Environment-Manager-${version}-win-${arch}-setup.${ext}
-
-portable:
-  artifactName: AI-Environment-Manager-${version}-win-${arch}-portable.${ext}
 
 mac:
   icon: build/icon.icns
   category: public.app-category.developer-tools
-  identity: null
+  identity: "-"
+  hardenedRuntime: false
   artifactName: AI-Environment-Manager-${version}-mac-${arch}.${ext}
   target:
     - target: dmg
@@ -49,6 +39,8 @@ mac:
         - x64
 
 linux:
+  executableName: ai-environment-manager
+  syncDesktopName: true
   icon: build/icon.png
   category: Development
   maintainer: Abdullah <abdullahaltaf3119@gmail.com>
